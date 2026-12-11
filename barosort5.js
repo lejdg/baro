@@ -1,20 +1,6 @@
 (function(){
-console.log("Sort BARO VERSION 1.4");
-  const RESET_FLAG = "barometer_session_reset_done";
-
-  if(!localStorage.getItem(RESET_FLAG)){
-    // 🔥 EINMALIG löschen
-    localStorage.removeItem("barometer_session_id");
-    localStorage.removeItem("barometer_my_color");
-
-    // ✅ merken: Reset ist erledigt
-    localStorage.setItem(RESET_FLAG, "true");
-  }
-
-})();
-
-(function(){
 'use strict';
+console.log("Sort BARO VERSION 1.5");
 
 let baroSessionId = null;
 let baroMyColor = null;
@@ -24,6 +10,10 @@ let baroLastHash = null;
 
 const baropdBoardId =
   document.getElementById("PdBoardId").value;
+
+// Namen ändern (z. B. "_v2" anhängen) = Reset bei allen Usern
+const BARO_SESSION_KEY = "barometer_session_id";
+const BARO_COLOR_KEY   = "barometer_my_color";
 
 const baroColorPalette = [
   "#E6194B","#3CB44B","#FFE119","#0082C8",
@@ -67,16 +57,16 @@ function generateStateHash(symbols){
 }
 
 function initializeSession(){
-  baroSessionId = localStorage.getItem("barometer_session_id");
+  baroSessionId = localStorage.getItem(BARO_SESSION_KEY);
   if(!baroSessionId){
     baroSessionId = "user_" + Date.now() + "_" + Math.random().toString(36).substr(2,9);
-    localStorage.setItem("barometer_session_id", baroSessionId);
+    localStorage.setItem(BARO_SESSION_KEY, baroSessionId);
   }
 
-  let savedColor = localStorage.getItem("barometer_my_color");
+  let savedColor = localStorage.getItem(BARO_COLOR_KEY);
   if(!savedColor){
     savedColor = baroColorPalette[Math.floor(Math.random() * baroColorPalette.length)];
-    localStorage.setItem("barometer_my_color", savedColor);
+    localStorage.setItem(BARO_COLOR_KEY, savedColor);
   }
   baroMyColor = savedColor;
 $("#symbol-display")
@@ -110,7 +100,7 @@ $("#symbol-display")
     baroMyColor = baroColorPalette[idx];
 
     localStorage.setItem(
-      "barometer_my_color",
+      BARO_COLOR_KEY,
       baroMyColor
     );
 $("#symbol-display")
