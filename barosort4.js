@@ -7,7 +7,8 @@ let baroMyColor = null;
 let baroAllSymbols = {};
 let baroDraggingId = null;   // ← statt baroIsDragging: merkt sich welches Element
 let baroLastHash = null;
-
+let baroLastParticipantCount = null;
+  
 const baropdBoardId =
   document.getElementById("PdBoardId").value;
 
@@ -148,34 +149,67 @@ function createTripleCounter(){
 
 }
 
-function updateTripleSetCounter(){
+function updateTripleSetCounter() {
+    try {
+        const sessions = new Set();
 
-  try{
+        Object.values(baroAllSymbols).forEach(symbol => {
+            if (symbol && symbol.sessionId) {
+                sessions.add(String(symbol.sessionId));
+            }
+        });
 
-    const sessions = new Set();
+        const count = sessions.size;
+        const $counter = $("#baroTripleCount");
 
-    Object.values(baroAllSymbols).forEach(symbol => {
+        $counter.html(" | 👥 " + count);
 
-      if(symbol && symbol.sessionId){
-        sessions.add(String(symbol.sessionId));
-      }
+        // Beim ersten Laden keine Animation
+        if (baroLastParticipantCount !== null) {
 
-    });
+            if (count > baroLastParticipantCount) {
 
-    $("#baroTripleCount").html(
-      " | 👥 " + sessions.size
-    );
+                $counter
+                    .stop(true, true)
+                    .css({
+                        color: "#0a8f08",
+                        transform: "scale(1.4)"
+                    })
+                    .animate({ opacity: 0.6 }, 100)
+                    .animate({ opacity: 1 }, 100);
 
-  }
-  catch(err){
+                setTimeout(function () {
+                    $counter.css({
+                        color: "",
+                        transform: "scale(1)"
+                    });
+                }, 400);
 
-    console.error(
-      "updateTripleSetCounter",
-      err
-    );
+            } else if (count < baroLastParticipantCount) {
 
-  }
+                $counter
+                    .stop(true, true)
+                    .css({
+                        color: "#d62828",
+                        transform: "scale(1.4)"
+                    })
+                    .animate({ opacity: 0.6 }, 100)
+                    .animate({ opacity: 1 }, 100);
 
+                setTimeout(function () {
+                    $counter.css({
+                        color: "",
+                        transform: "scale(1)"
+                    });
+                }, 400);
+            }
+        }
+
+        baroLastParticipantCount = count;
+
+    } catch (err) {
+        console.error("updateTripleSetCounter", err);
+    }
 }
  
 function createSymbolElement(id, symbol, leftRel, topRel, ownerSessionId, color){
