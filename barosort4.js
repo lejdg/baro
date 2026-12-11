@@ -133,6 +133,50 @@ function saveAllSymbols(){
   });
 }
 
+function createTripleCounter(){
+
+  if($("#baroTripleCount").length){
+    return;
+  }
+
+  $("#session-info-left").append(
+    '<span id="baroTripleCount" ' +
+    'style="margin-left:20px;color:#003366;font-size:16px;font-weight:bold;">' +
+    '| 👥 0' +
+    '</span>'
+  );
+
+}
+
+function updateTripleSetCounter(){
+
+  try{
+
+    const sessions = new Set();
+
+    Object.values(baroAllSymbols).forEach(symbol => {
+
+      if(symbol && symbol.sessionId){
+        sessions.add(String(symbol.sessionId));
+      }
+
+    });
+
+    $("#baroTripleCount").html(
+      " | 👥 " + sessions.size
+    );
+
+  }
+  catch(err){
+
+    console.error(
+      "updateTripleSetCounter",
+      err
+    );
+
+  }
+
+}
  
 function createSymbolElement(id, symbol, leftRel, topRel, ownerSessionId, color){
   const $c = $("#container");
@@ -210,7 +254,7 @@ function addMySymbols(){
     createSymbolElement(id, "✈", left, top, baroSessionId, baroMyColor);
     baroAllSymbols[id] = { left, top, symbol: "✈", color: baroMyColor, sessionId: baroSessionId };
   }
-
+  updateTripleSetCounter();
   saveAllSymbols();
 }
 
@@ -221,6 +265,7 @@ function removeMySymbols(){
       delete baroAllSymbols[key];
     }
   }
+  updateTripleSetCounter();
   saveAllSymbols();
 }
 
@@ -228,6 +273,7 @@ function clearAllSymbols(){
   if(confirm("Wirklich ALLES löschen?")){
     $(".stern").remove();
     baroAllSymbols = {};
+    updateTripleSetCounter();
     saveAllSymbols();
   }
 }
@@ -283,6 +329,7 @@ function applySymbolDiff(normalized){
       delete baroAllSymbols[key];
     }
   }
+  updateTripleSetCounter();
 }
 
 function loadAllSymbols(){
@@ -339,6 +386,8 @@ for(const key of Object.keys(symbols).sort()){
 
 $(document).ready(function(){
   initializeSession();
+  createTripleCounter();
+updateTripleSetCounter();
   $("#addMyStarsBtn").click(addMySymbols);
   $("#removeMyStarsBtn").click(removeMySymbols);
   $("#clearAllBtn").click(clearAllSymbols);
