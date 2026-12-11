@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-console.log("Sort BARO VERSION 1.5");
+console.log("Sort BARO VERSION 1.6");
 
 let baroSessionId = null;
 let baroMyColor = null;
