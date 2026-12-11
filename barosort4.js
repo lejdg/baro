@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-console.log("Sort BARO VERSION 1.6");
+console.log("Sort BARO VERSION 1.7");
 
 let baroSessionId = null;
 let baroMyColor = null;
@@ -13,17 +13,44 @@ const baropdBoardId =
   document.getElementById("PdBoardId").value;
 
 // Namen ändern (z. B. "_v2" anhängen) = Reset bei allen Usern
-const BARO_SESSION_KEY = "barometer_session_id";
-const BARO_COLOR_KEY   = "barometer_my_color";
+const BARO_SESSION_KEY = "barometer_session_id_2";
+const BARO_COLOR_KEY   = "barometer_my_color_2";
 
 const baroColorPalette = [
-  "#E6194B","#3CB44B","#FFE119","#0082C8",
-  "#F58231","#911EB4","#46F0F0","#F032E6",
-  "#D2F53C","#FABEBE","#008080","#E6BEFF",
-  "#AA6E28","#FFFAC8","#800000","#AAFFC3",
-  "#808000","#FFD8B1","#000080","#808080",
-  "#FFFFFF","#000000","#5DA5DA","#B276B2"
+    "#E41A1C", // Rot
+    "#377EB8", // Blau
+    "#4DAF4A", // Grün
+    "#984EA3", // Violett
+    "#FF7F00", // Orange
+    "#A65628", // Braun
+    "#F781BF", // Rosa
+    "#17BECF", // Türkis
+    "#BCBD22", // Gelbgrün
+    "#D62728", // Dunkelrot
+
+    "#1F77B4", // Stahlblau
+    "#2CA02C", // Dunkelgrün
+    "#9467BD", // Lavendel
+    "#FF9896", // Hellrot
+    "#8C564B", // Schokobraun
+    "#E377C2", // Pink
+    "#7F7F7F", // Grau
+    "#AEC7E8", // Hellblau
+    "#98DF8A", // Hellgrün
+    "#C5B0D5", // Hellviolett
+
+    "#FFBB78", // Apricot
+    "#C49C94", // Sandbraun
+    "#F7B6D2", // Hellpink
+    "#9EDAE5", // Eisblau
+    "#DBDB8D", // Olivgelb
+    "#FF1493", // DeepPink
+    "#00CED1", // DarkTurquoise
+    "#7FFF00", // SpringGreen
+    "#4B0082", // Indigo
+    "#FFD700"  // Gold
 ];
+
 
 function getBaroCurrentDate(){
   const n = new Date();
@@ -57,6 +84,82 @@ function generateStateHash(symbols){
   return hash;
 }
 
+  /* ──────────────────────────────────────────────────────
+   Farbverwaltung (jede Farbe nur einmal)
+────────────────────────────────────────────────────── */
+
+function getColorsUsedByOthers() {
+
+    const usedColors = new Set();
+
+    Object.values(baroAllSymbols).forEach(symbol => {
+
+        if (!symbol) return;
+        if (!symbol.sessionId || !symbol.color) return;
+
+        // Eigene Symbole ignorieren
+        if (symbol.sessionId === baroSessionId) return;
+
+        usedColors.add(symbol.color);
+    });
+
+    return usedColors;
+}
+
+function pickNextAvailableColor(preferredColor) {
+
+    const usedColors = getColorsUsedByOthers();
+
+    if (!usedColors.has(preferredColor)) {
+        return preferredColor;
+    }
+
+    const startIndex =
+        baroColorPalette.indexOf(preferredColor);
+
+    for (let i = 1; i <= baroColorPalette.length; i++) {
+
+        const idx =
+            (startIndex + i) % baroColorPalette.length;
+
+        const candidate =
+            baroColorPalette[idx];
+
+        if (!usedColors.has(candidate)) {
+            return candidate;
+        }
+    }
+
+    return preferredColor;
+}
+
+function ensureUniqueColor() {
+
+    const ownSymbols =
+        Object.values(baroAllSymbols)
+            .filter(s => s.sessionId === baroSessionId);
+
+    if (ownSymbols.length > 0) {
+        return;
+    }
+
+    const freeColor =
+        pickNextAvailableColor(baroMyColor);
+
+    if (freeColor !== baroMyColor) {
+
+        baroMyColor = freeColor;
+
+        localStorage.setItem(
+            BARO_COLOR_KEY,
+            baroMyColor
+        );
+
+        $("#symbol-display")
+            .css("color", baroMyColor);
+    }
+}
+  
 function initializeSession(){
   baroSessionId = localStorage.getItem(BARO_SESSION_KEY);
   if(!baroSessionId){
@@ -78,39 +181,57 @@ $("#symbol-display")
   .css("cursor","pointer")
   .attr("title","Farbe wechseln")
   .off("click")
-  .on("click", function(){
+.on("click", function () {
 
-    const existing = Object.values(baroAllSymbols)
-      .filter(s => s.sessionId === baroSessionId);
+    const ownSymbols =
+        Object.values(baroAllSymbols)
+            .filter(s => s.sessionId === baroSessionId);
 
-    if(existing.length > 0){
-      alert(
-        "Bitte zuerst deine Symbole entfernen, bevor du die Farbe wechselst."
-      );
-      return;
+    if (ownSymbols.length > 0) {
+
+        alert(
+            "Bitte zuerst deine Symbole entfernen, bevor du die Farbe wechselst."
+        );
+
+        return;
     }
 
-    let idx = baroColorPalette.indexOf(baroMyColor);
+    const usedColors = getColorsUsedByOthers();
 
-    idx++;
+    let currentIndex =
+        baroColorPalette.indexOf(baroMyColor);
 
-    if(idx >= baroColorPalette.length){
-      idx = 0;
+    let nextColor = baroMyColor;
+
+    for (let i = 1; i <= baroColorPalette.length; i++) {
+
+        const idx =
+            (currentIndex + i) %
+            baroColorPalette.length;
+
+        const candidate =
+            baroColorPalette[idx];
+
+        if (!usedColors.has(candidate)) {
+
+            nextColor = candidate;
+            break;
+        }
     }
 
-    baroMyColor = baroColorPalette[idx];
+    baroMyColor = nextColor;
 
     localStorage.setItem(
-      BARO_COLOR_KEY,
-      baroMyColor
+        BARO_COLOR_KEY,
+        baroMyColor
     );
-$("#symbol-display")
-  .stop(true, true)
-  .css("color", baroMyColor)
-  .fadeOut(80)
-  .fadeIn(80);
+
+    $("#symbol-display")
+        .stop(true, true)
+        .css("color", baroMyColor)
+        .fadeOut(80)
+        .fadeIn(80);
 });
-  }
   
 function saveAllSymbols(){
 
@@ -279,7 +400,7 @@ function addMySymbols(){
 
   const $c = $("#container");
   const CW = $c.width(), CH = $c.height();
-
+ensureUniqueColor();
   for(let i = 0; i < 3; i++){
     const id   = baroSessionId + "_stern_" + Date.now() + "_" + i;
     const left = +((100 + i * 80) / CW).toFixed(5);
@@ -414,6 +535,7 @@ for(const key of Object.keys(symbols).sort()){
       baroLastHash = newHash;
 
       applySymbolDiff(normalized);
+      ensureUniqueColor();
     }
   });
 }
