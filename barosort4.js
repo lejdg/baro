@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-console.log("Sort BARO VERSION 1.7");
+console.log("Sort BARO VERSION 1.8");
 
 let baroSessionId = null;
 let baroMyColor = null;
@@ -232,7 +232,7 @@ $("#symbol-display")
         .fadeOut(80)
         .fadeIn(80);
 });
-  
+}  
 function saveAllSymbols(){
 
   const state = {
